@@ -122,7 +122,7 @@ main continues</div>
 
 <section id="multiple">
   <h2>Multiple threads</h2>
-  <p>You can spawn as many module-level threads as you like. They all run concurrently (subject to OS scheduling).</p>
+  <p>You can spawn up to 1024 module-level threads. They all run concurrently (subject to OS scheduling); exceeding the limit raises <code>Error: too many threads (limit 1024)</code>. See <a href="runtime.html">Runtime checks</a>.</p>
 
 <pre><code><span class="tok-kw">thread</span> <span class="tok-fn">T1</span>() <span class="tok-kw">on</span> <span class="tok-kw">True</span>:
     print(<span class="tok-str">"thread 1"</span>)

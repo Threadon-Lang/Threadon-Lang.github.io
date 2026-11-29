@@ -30,7 +30,7 @@
 </section>
 <section id="color">
   <h2>Color and scripts</h2>
-<p>Colors are optional. <code>NO_COLOR=1</code> disables them; <code>FORCE_COLOR=0</code> does the same. On a terminal the label is colored and bold, but the text is otherwise identical. Redirecting output should not change what a script can parse.</p>
+<p>Colors are optional. A truthy <code>NO_COLOR</code> disables them; a truthy <code>FORCE_COLOR</code> enables them, and <code>FORCE_COLOR=0</code> is false/off, not a disable switch. The default is whether stderr is a terminal. On a terminal the label is colored and bold, but the text is otherwise identical. Redirecting output should not change what a script can parse.</p>
 </section>
 <section id="common">
   <h2>Common messages</h2>
@@ -45,7 +45,7 @@
 </section>
 <section id="runtime">
   <h2>Compile-time versus runtime</h2>
-<p>Runtime errors from a generated program are emitted by LLVM code and keep their own message strings. They are deliberately not wrapped in <code>Error:</code>, because they are not compiler diagnostics. Use <a href="debug.html">debug mode</a> to turn some silent undefined behavior into explicit runtime checks, and <code>--flag-inf</code> for non-finite floats.</p>
+<p>Runtime errors from a generated program are emitted by generated code, not by the diagnostic formatter. The formatter prints a <code>[RUNTIME ERROR]</code> banner and normally starts the payload with <code>Error: ...</code>. They are still separate from compiler diagnostics; see <a href="runtime.html">Runtime checks</a>. Use <a href="debug.html">debug mode</a> to turn silent undefined behavior into checks, and <code>--flag-inf</code> for non-finite floats.</p>
 </section>
 <section id="report">
   <h2>Reporting a problem</h2>

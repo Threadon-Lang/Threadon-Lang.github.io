@@ -143,11 +143,11 @@ print(-n)   <span class="tok-cm"># 5</span></code></pre>
     <tr><td>4</td><td><code>==</code> <code>!=</code> <code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code></td></tr>
     <tr><td>5</td><td><code>+</code> <code>-</code></td></tr>
     <tr><td>6</td><td><code>*</code> <code>/</code> <code>//</code> <code>%</code></td></tr>
-    <tr><td>7</td><td><code>**</code> (right to left)</td></tr>
-    <tr><td>8</td><td>unary <code>-</code> <code>+</code></td></tr>
-    <tr><td>9</td><td>function calls, casts, parentheses, field access</td></tr>
+    <tr><td>7</td><td>unary <code>-</code> (lower than <code>**</code>)</td></tr>
+    <tr><td>8</td><td><code>**</code> (right-recursive, but chained powers are rejected)</td></tr>
+    <tr><td>9</td><td>function calls, casts, parentheses, field access, indexes, slices</td></tr>
   </table>
-  <p>So <code>2 + 3 * 4</code> is <code>2 + (3 * 4)</code>, which is 14. And <code>not a and b</code> means <code>(not a) and b</code>.</p>
+  <p>So <code>2 + 3 * 4</code> is <code>2 + (3 * 4)</code>, which is 14. And <code>not a and b</code> means <code>(not a) and b</code>. Unary <code>+</code> is rejected; <code>-2 ** 2</code> means <code>-(2 ** 2)</code>. See the <a href="reference.html#operators">language reference</a> for the full table.</p>
 <pre><code><span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
     print(<span class="tok-num">2</span> + <span class="tok-num">3</span> * <span class="tok-num">4</span>)
     print((<span class="tok-num">2</span> + <span class="tok-num">3</span>) * <span class="tok-num">4</span>)

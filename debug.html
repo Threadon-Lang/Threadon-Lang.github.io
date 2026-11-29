@@ -26,7 +26,7 @@
   <h2>What debug mode does</h2>
   <p>Debug mode adds runtime checks that normally aren't there, because the compiler trusts you. Turn it on with <code>--debug</code>:</p>
 <pre><code>python3 -m threadon --run --debug file.th</code></pre>
-  <p>Four kinds of checks get added:</p>
+  <p>Many checks get added: integer add/subtract/multiply/power overflow, runtime division checks, string and numeric conversion checks, truncation and float-to-int checks, shift and negation checks, and list, string and dict key checks. The complete list is on the <a href="runtime.html">Runtime checks</a> page.</p>
   <ul>
     <li><strong>Integer division and modulo by zero.</strong> Applies to <code>/</code>, <code>//</code>, and <code>%</code> on integers, whenever the divisor's value is only known at runtime. (If the divisor is a compile-time constant zero, the compiler rejects it even without <code>--debug</code>; see <a href="flow.html#divzero">Flow</a>.)</li>
     <li><strong>Bad string-to-number conversions.</strong> Converting a <code>String</code> to <code>Int32</code>, <code>Int8</code>, or <code>Float32</code> when the string doesn't start with a number.</li>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing Threadon programs — Threadon</title>
+<meta name="description" content="Threadon test.th files: test_* functions, setup and teardown, discovery, -k filtering, harness output and project commands.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <p class="crumb"><a href="index.html" style="color:#8fd8bd">Threadon</a> / Testing</p>
+    <h1>Testing Threadon programs</h1>
+    <p class="tag">a tiny built-in harness: write Bool functions, run them, read PASS and FAIL</p>
+  </div>
+</header>
+
+<div id="site-nav" data-current="testing.html"></div>
+<script src="nav.js"></script>
+
+<main class="wrap">
+
+<section id="idea">
+  <h2>Tests without a test framework</h2>
+
+<p>Threadon has a built-in test harness. A file named <code>test.th</code> is a
+normal module containing module-level functions whose names start with
+<code>test_</code>. Each one takes no arguments and returns <code>Bool</code>.
+The compiler appends a synthetic <code>main</code> that calls them and reports the
+result, so you do not write a runner yourself.</p>
+<p>A test function is just a function; you can read it from ordinary code too:</p>
+<pre><code><span class="tok-kw">def</span> <span class="tok-fn">test_sum</span>() -&gt; <span class="tok-type">Bool</span>
+    <span class="tok-fn">xs</span>: <span class="tok-type">List</span>[<span class="tok-type">Int32</span>] = [<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>]
+    <span class="tok-fn">total</span>: <span class="tok-type">Int32</span> = <span class="tok-num">0</span>
+    <span class="tok-kw">for</span> <span class="tok-fn">x</span> <span class="tok-kw">in</span> <span class="tok-fn">xs</span>:
+        <span class="tok-fn">total</span> += <span class="tok-fn">x</span>
+    <span class="tok-kw">return</span> <span class="tok-fn">total</span> == <span class="tok-num">6</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">print</span>(<span class="tok-fn">test_sum</span>())
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>
+</code></pre><div class="out">True</div>
+<p>When the file is called <code>test.th</code>, leave out <code>main</code>. If
+you define <code>main</code> yourself, the compiler uses yours and does not add
+the harness.</p>
+
+</section>
+<section id="format">
+  <h2>The test.th format</h2>
+
+<pre><code># test.th -- no main() here
+def setup() -> Bool
+    # runs once before the first test
+    return True
+
+def test_add() -> Bool
+    return 1 + 2 == 3
+
+def test_list() -> Bool
+    xs: List[Int32] = [1, 2]
+    xs.append(3)
+    return len(xs) == 3
+
+def teardown() -> Bool
+    # runs once after the last test
+    return True</code></pre>
+<p>Rules:</p>
+<ul>
+<li>Only <code>def test_*() -> Bool</code> functions at module level are collected; the name must really start with <code>test_</code>.</li>
+<li><code>setup() -> Bool</code> and <code>teardown() -> Bool</code> are optional. A failed setup stops the suite; a failed teardown counts as one failed test.</li>
+<li>Functions are run in source order.</li>
+<li>There are no assertion helpers: return a <code>Bool</code> expression. Any value that can be compared works.</li>
+<li>Imports, structs, classes, globals and <code>comptime</code> declarations work the same as in any other module.</li>
+</ul>
+<p>The generated runner prints one line per test and a summary:</p>
+<pre class="out">[PASS] test_add
+[FAIL] test_list
+--------------
+2 tests 1 failed</pre>
+<p>The process exits with the number of failed tests, so a shell script or CI
+job can use the exit code directly. An empty suite prints
+<code>(no test functions found)</code>.</p>
+
+</section>
+<section id="commands">
+  <h2>Discovering and running suites</h2>
+
+<table>
+<tr><th>Command</th><th>What it does</th></tr>
+<tr><td><code>python3 -m threadon test</code></td><td>Discover and run every <code>test.th</code> in the project and its include paths.</td></tr>
+<tr><td><code>python3 -m threadon test tests/test.th</code></td><td>Run the named file or directory.</td></tr>
+<tr><td><code>python3 -m threadon test -k PATTERN</code></td><td>Run only tests whose name contains <code>PATTERN</code>, for example <code>-k add</code>.</td></tr>
+<tr><td><code>python3 -m threadon file.th --run-tests</code></td><td>Compile <code>file.th</code> and run its generated suite.</td></tr>
+<tr><td><code>python3 -m threadon file.th --run-tests -k list</code></td><td>Apply the name filter to that file's suite.</td></tr>
+</table>
+<p>Discovery looks at explicit files and directories first, then the project
+root, every <code>-I DIR</code> path, and the standard library directory. With
+no matches, the compiler prints <code>no test.th files found</code>. With a
+filter that matches no test name, it prints
+<code>(no tests match 'PATTERN')</code>.</p>
+<p>All compile flags can be combined with test commands: <code>-I</code>,
+<code>-O N</code>, <code>--debug</code> and <code>--flag-inf</code> are passed
+through to each suite. The compile cache key includes the test filter, so a
+filtered run cannot reuse a different filtered run's IR.</p>
+
+</section>
+<section id="projects">
+  <h2>Tests in a project</h2>
+
+<p>Inside a project created with <code>threadon init NAME</code>, put tests in
+<code>NAME/tests/test.th</code> or keep several suites in separate directories.
+The <a href="projects.html">Projects</a> page explains the layout, path
+dependencies and the <code>threadon test</code> shortcut.</p>
+<pre><code>threadon init demo
+cd demo
+threadon test</code></pre>
+<p>Project commands accept the same <code>-k</code>, <code>-I</code>,
+<code>-O</code>, <code>--debug</code> and <code>--flag-inf</code> options as the
+module invocation.</p>
+
+</section>
+<section id="tips">
+  <h2>Writing useful tests</h2>
+
+<ul>
+  <li>Return <code>Bool</code>, not a printed message. Keep printing for debugging a failing case.</li>
+  <li>Test one behaviour per function: the <code>[PASS]</code> line names the function, so a narrow test tells you what broke.</li>
+  <li>Use <code>-k</code> while debugging one case, then run the whole suite before finishing.</li>
+  <li>Bad string casts, division by zero, missing keys and out-of-bounds reads are only checked under <code>--debug</code>; run the suite with that flag when you expect valid data.</li>
+  <li>See the <a href="runtime.html">Runtime checks</a> page for what each flag turns on.</li>
+</ul>
+
+</section>
+<section id="next">
+  <h2>Where to go next</h2>
+
+<p>Read the <a href="reference.html">language reference</a> for function
+declarations and control flow, <a href="cli.html">CLI</a> for every compiler
+flag, and <a href="diagnostics.html">Diagnostics</a> for the message format.</p>
+
+</section>
+
+<p class="pagenav">
+  <a href="cookbook.html">&larr; Back: Cookbook</a>
+  <a href="diagnostics.html">Diagnostics &rarr;</a>
+</p>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <p>Threadon 3.0 &middot; If something here disagrees with the compiler, the compiler wins.</p>
+  </div>
+</footer>
+
+</body>
+</html>

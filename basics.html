@@ -38,18 +38,20 @@
     <li><code>print(...)</code> writes text to the screen.</li>
     <li><code>return 0</code> ends the program. The value <code>0</code> becomes the exit code. Zero means everything went fine.</li>
   </ul>
-  <p>Notice the <code>def</code> line ends with a colon, like Python. The body is indented. Indentation is what groups statements together, not curly braces.</p>
+  <p>The header is <code>def name(...) -&gt; TYPE</code>: there is no colon after the <code>)</code>. The body is indented. Indentation is what groups statements together, not curly braces. Conditions in <code>if</code>, <code>elif</code>, <code>else</code>, <code>while</code> and <code>for</code> do end with a colon.</p>
 </section>
 
 <section id="layout">
   <h2>How a file is laid out</h2>
   <p>A <code>.th</code> file is a list of top-level things. In any order:</p>
   <ul>
+    <li>typed module variables with literal initializers</li>
     <li><code>def</code> and <code>puredef</code> functions</li>
-    <li><code>struct</code> types</li>
-    <li><code>import</code> statements</li>
+    <li><code>struct</code> and <code>class</code> declarations</li>
+    <li><code>thread</code> declarations and <code>comptime</code> constants</li>
+    <li><code>import</code>, <code>from</code>, <code>lazyimport</code> and <code>lazyfrom</code> statements</li>
   </ul>
-  <p>That's it. Code that runs must live inside a function. The only statements that can appear at the top level of a file are function definitions (plain or <code>puredef</code>), struct definitions, and imports.</p>
+  <p>Code that runs must live inside a function or a thread body. A bare statement such as <code>x = 99</code> at module level is a compile error. For computed module values, use <a href="comptime.html"><code>comptime</code></a>.</p>
   <p>Order matters. A function must be defined before it is called, and a struct before it is used. If you call something the compiler hasn't seen yet, you get <code>Unknown function 'name'</code>.</p>
   <p>Put <code>main</code> at the bottom and the functions it calls above it:</p>
 <pre><code><span class="tok-kw">def</span> <span class="tok-fn">greet</span>(name: <span class="tok-type">String</span>) -&gt; <span class="tok-type">NoneType</span>
@@ -141,7 +143,7 @@ done: <span class="tok-type">Bool</span> = <span class="tok-type">False</span></
   <h2>Names</h2>
   <p>Names of variables, functions, and structs can contain letters, digits, and underscores. They can't start with a digit.</p>
   <p>These are reserved words. You can't use them as names:</p>
-<pre><code>def if elif else while for in return and or not None class struct True False import from lazyimport lazyfrom as</code></pre>
+<pre><code>def puredef if elif else while for in return break continue and or not None class struct True False thread on comptime import from lazyimport lazyfrom as</code></pre>
   <p><code>for</code> and <code>while</code> are the <a href="flow.html#for">loops</a>, <code>class</code> groups data with methods (<a href="classes.html">Classes</a>), and the <code>lazy</code> forms are explained on the <a href="modules.html">Imports</a> page.</p>
 </section>
 

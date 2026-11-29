@@ -129,7 +129,7 @@ lang python
   <p>This makes it possible to write performance-critical code in C or Rust, reuse existing C++ libraries, or call Python code directly from Threadon without rewriting it.</p>
 
   <h3>Using classes from foreign modules</h3>
-  <p>In any of the backends, a <code>class</code> directive maps a foreign class to a Threadon struct. The struct has one hidden field holding an opaque handle to the foreign object. Calling the class runs the foreign constructor (with the <code>init</code> argument types), and methods declared with <code>class N method M [Args...] -&gt; Ret</code> become ordinary methods:</p>
+  <p>In any backend, a <code>class</code> directive maps a foreign class to a Threadon class, not a struct. The class has one hidden <code>String</code> field named <code>__handle</code> that holds an opaque handle to the foreign object. Calling the class runs the foreign constructor (with the <code>init</code> argument types), and methods declared with <code>class N method M [Args...] -&gt; Ret</code> become ordinary methods:</p>
 <pre><code><span class="tok-kw">from</span> PyVec3 <span class="tok-kw">import</span> Vec3
 
 v: <span class="tok-type">Vec3</span> = <span class="tok-type">Vec3</span>(<span class="tok-num">3.0</span>, <span class="tok-num">4.0</span>, <span class="tok-num">0.0</span>)

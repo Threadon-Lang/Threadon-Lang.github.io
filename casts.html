@@ -31,7 +31,7 @@
 <span class="tok-type">Float32</span>(x)   <span class="tok-cm"># to a float</span>
 <span class="tok-type">Float16</span>(x)
 <span class="tok-type">Bool</span>(x)      <span class="tok-cm"># to true or false</span></code></pre>
-  <p>The value you convert must be a number, a bool, or a string. Casting a struct is a compile error.</p>
+  <p>The value you convert must be a number, a bool, a string, or a union whose members are all made from those types. Casting a struct is a compile error.</p>
   <p>Here's every working cast, all in one program:</p>
 <pre><code><span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
     print(<span class="tok-type">Int32</span>(<span class="tok-num">3.7</span>))      <span class="tok-cm"># float to int</span>
@@ -99,6 +99,22 @@ print(<span class="tok-type">Float32</span>(<span class="tok-str">"3.5"</span>))
 <pre><code>x: <span class="tok-type">Int32</span> = <span class="tok-num">7</span>
 print(<span class="tok-type">Float32</span>(x))   <span class="tok-cm"># 7.000000</span>
 print(x)              <span class="tok-cm"># still 7</span></code></pre>
+</section>
+
+<section id="union-casts">
+  <h2>Casting unions</h2>
+  <p>A cast on a union converts whichever member is active at runtime. Every member must be castable to the target type; a union containing a struct is rejected at compile time.</p>
+<pre><code><span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
+    x: <span class="tok-type">Int</span> | <span class="tok-type">Float</span> = <span class="tok-num">7</span>
+    print(<span class="tok-type">Int32</span>(x))
+    x = <span class="tok-num">2.5</span>
+    print(<span class="tok-type">Int32</span>(x))
+    print(<span class="tok-type">String</span>(x))
+    <span class="tok-kw">return</span> <span class="tok-num">0</span></code></pre>
+  <div class="out">7
+2
+2.500000</div>
+  <p>The cast does not narrow <code>x</code>; it produces a new value of the target type.</p>
 </section>
 
 <p class="pagenav">

@@ -171,7 +171,7 @@
   <p>Unions are useful but they come with friction. Here's what's off-limits:</p>
   <ul>
     <li><strong>You can't assign a union to a concrete variable.</strong> If <code>a</code> is <code>Int | Float</code> and you haven't narrowed it (or you're past a branch merge), writing <code>b: Int32 = a</code> is a compile error. The compiler doesn't know which type <code>a</code> actually holds.</li>
-    <li><strong>You can't cast a union.</strong> Writing <code>Int64(a)</code> when <code>a</code> is <code>Int | Float</code> won't work. Narrow it to a specific type first.</li>
+    <li><strong>You can't assign a union to a concrete variable without narrowing or a cast.</strong> If <code>a</code> is <code>Int | Float</code> and you haven't narrowed it, writing <code>b: Int32 = a</code> is a compile error. Use <code>b: Int32 = Int32(a)</code> when you want a runtime conversion.</li>
     <li><strong>Mixed arithmetic after narrowing is rejected.</strong> If you narrow to <code>Float32</code> and then add an integer literal, the compiler treats it as <code>Float32 + Int32</code> and refuses. Use a matching literal (<code>2.0</code> instead of <code>2</code>).</li>
     <li><strong>Control flow resets narrowing.</strong> After if/else blocks and while loops, a union variable always reverts to its full declared type. There's no way to "remember" a narrowing across a branch boundary.</li>
   </ul>
@@ -182,6 +182,25 @@
   <h2>Under the hood (if you're curious)</h2>
   <p>You don't need to know this to use unions, but it's interesting. Under the surface, a union value is a small struct: an <code>i8</code> tag (which records which type is active) followed by storage for the actual value. When you do arithmetic on a union, the compiler generates a runtime switch on the tag, performs the operation for every possible type combination, and merges the results back together.</p>
   <p>That means union operations are slightly more expensive than concrete operations — there's a branch at runtime. For most programs this doesn't matter at all. But if you're writing something where every cycle counts, concrete types are faster.</p>
+</section>
+
+<section id="collections">
+  <h2>Unions in collections</h2>
+  <p>An explicit union type can be the element type of a <code>List</code> or the key/value type of a <code>Dict</code>. Type groups such as <code>Int</code> work as well: they expand to their concrete union. Concrete values are boxed automatically, so one collection can hold different members of the union.</p>
+<pre><code>def main() -> Int32
+    xs: List[String | Int] = [1, "2", 3]
+    d: Dict[String, Float] = {"a": 2.5, "b": 1.0}
+    print(xs)
+    print(d)
+    return 0</code></pre>
+  <div class="out">[1, 2, 3]
+{a: 2.500000, b: 1.000000}</div>
+  <p>A group only contains its listed types, so <code>List[Int]</code> accepts integers but not floats. Use <code>Int | Float</code> if you need both.</p>
+</section>
+
+<section id="casting">
+  <h2>Casting a union</h2>
+  <p>An explicit cast such as <code>Int32(a)</code> is allowed on a union when every member can be cast to the target. The compiler switches on the active tag and converts that member at runtime; see <a href="casts.html#union-casts">Casts</a>.</p>
 </section>
 
 <p class="pagenav">

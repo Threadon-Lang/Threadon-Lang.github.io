@@ -35,6 +35,8 @@
     <tr><th>Flag</th><th>Meaning</th></tr>
     <tr><td><code>-o FILE</code></td><td>Write the LLVM IR to FILE instead of stdout.</td></tr>
     <tr><td><code>--run</code></td><td>Execute the program with <code>lli</code> after compiling.</td></tr>
+    <tr><td><code>--run-tests</code></td><td>Build and run every discovered <code>test.th</code> suite.</td></tr>
+    <tr><td><code>-k PATTERN</code> / <code>--test-name PATTERN</code></td><td>With <code>--run-tests</code> (or on a <code>test.th</code> file), run only tests whose name contains <code>PATTERN</code>.</td></tr>
     <tr><td><code>--exe FILE</code></td><td>Build a native executable via <code>llc</code> and <code>gcc</code>.</td></tr>
     <tr><td><code>-I DIR</code></td><td>Add an import search path. Repeatable.</td></tr>
     <tr><td><code>-O N</code></td><td>Optimizer inline threshold. Default <code>0</code> = no inlining.</td></tr>

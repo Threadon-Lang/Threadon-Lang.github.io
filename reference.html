@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Language reference — Threadon</title>
+<meta name="description" content="Compact Threadon language reference: keywords, types, syntax, operators, declarations, builtins, CLI, tests, runtime checks and limits.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <p class="crumb"><a href="index.html" style="color:#8fd8bd">Threadon</a> / Reference</p>
+    <h1>Language reference</h1>
+    <p class="tag">every keyword, declaration, expression, builtin and command in one page</p>
+  </div>
+</header>
+
+<div id="site-nav" data-current="reference.html"></div>
+<script src="nav.js"></script>
+
+<main class="wrap">
+
+<section id="map">
+  <h2>The whole language, in one place</h2>
+
+<p>This page is the compact reference: every keyword, declaration form,
+expression, builtin and command appears here. Longer pages explain one topic
+at a time and are linked from each section. If this page disagrees with the
+compiler, the compiler wins; if it disagrees with a detailed page, tell us.</p>
+<table>
+<tr><th>Area</th><th>Detailed page</th></tr>
+<tr><td>Names, layout, comments</td><td><a href="basics.html">Basics</a></td></tr>
+<tr><td>Text, interpolation, templates</td><td><a href="strings.html">Strings</a></td></tr>
+<tr><td>Scalar types, groups, ranges</td><td><a href="types.html">Types</a></td></tr>
+<tr><td>Changing values and scope</td><td><a href="variables.html">Variables</a></td></tr>
+<tr><td>Arithmetic and precedence</td><td><a href="operators.html">Operators</a></td></tr>
+<tr><td>Conversions</td><td><a href="casts.html">Casts</a></td></tr>
+<tr><td>Conditions and loops</td><td><a href="flow.html">Flow</a></td></tr>
+<tr><td>Functions and purity</td><td><a href="functions.html">Functions</a></td></tr>
+<tr><td>Star and keyword parameters</td><td><a href="variadics.html">Variadics</a></td></tr>
+<tr><td>Compile-time constants</td><td><a href="comptime.html">Comptime</a></td></tr>
+<tr><td>Records</td><td><a href="structs.html">Structs</a></td></tr>
+<tr><td>Union types</td><td><a href="unions.html">Unions</a></td></tr>
+<tr><td>The <code>^</code> operator</td><td><a href="references.html">References</a></td></tr>
+<tr><td>Classes and operator overloading</td><td><a href="classes.html">Classes</a></td></tr>
+<tr><td>Builtins</td><td><a href="builtins.html">Builtins</a></td></tr>
+<tr><td>Auto-imported std lib</td><td><a href="stdlib.html">Std lib</a></td></tr>
+<tr><td>Opt-in libraries</td><td><a href="libraries.html">Libraries</a></td></tr>
+<tr><td>Imports and native modules</td><td><a href="modules.html">Imports</a></td></tr>
+<tr><td>Projects and caches</td><td><a href="projects.html">Projects</a></td></tr>
+<tr><td>Threads</td><td><a href="threads.html">Threads</a></td></tr>
+<tr><td>Tests</td><td><a href="testing.html">Testing</a></td></tr>
+<tr><td>CLI flags</td><td><a href="cli.html">CLI</a></td></tr>
+<tr><td>Safety checks</td><td><a href="runtime.html">Runtime checks</a></td></tr>
+<tr><td>Garbage collection</td><td><a href="gc.html">GC</a></td></tr>
+<tr><td>What is not supported</td><td><a href="limits.html">Limits</a></td></tr>
+</table>
+</section>
+<section id="lexical">
+  <h2>Lexical rules</h2>
+
+<p>Identifiers contain letters, digits and underscores and cannot start with a
+digit. Comments start with <code>#</code> and run to the end of the line.</p>
+<p>These are all reserved words; none can be used as a name:</p>
+<pre><code>def puredef if elif else while for in return break continue
+and or not None class struct True False
+thread on comptime
+import from lazyimport lazyfrom as</code></pre>
+<p>These are type keywords:</p>
+<pre><code>Int8 Int16 Int32 Int64 Int256
+UInt8 UInt16 UInt32 UInt64 UInt256
+Float16 Float32 Float64
+Bool String NoneType
+Int Float Number Builtin</code></pre>
+<p>The last four are group aliases, not distinct storage types. <code>Int</code>
+means any signed or unsigned integer, <code>Float</code> any float,
+<code>Number</code> any integer or float, and <code>Builtin</code> any scalar.
+<code>List[T]</code> and <code>Dict[K, V]</code> are parameterized containers.
+<code>A | B</code> forms a union type.</p>
+<p>Number literals may contain underscores between digits, one dot, and an
+<code>e</code>/<code>E</code> exponent with an optional sign: <code>1_000</code>,
+<code>3.5</code>, <code>1e-3</code>. Hex, binary and octal literals do not exist.
+An integer literal defaults to <code>Int32</code>; a dot or exponent makes it
+<code>Float32</code>, and an integer literal adapts to an expected integer type.</p>
+<p>Strings use double quotes. Plain strings understand <code>\n</code>,
+<code>\t</code> and <code>\"</code>; an unknown escape loses its backslash.
+<code>f"..."</code> interpolates expressions immediately and
+<code>t"..."</code> builds a reusable template object. Both add
+<code>\\</code>, <code>\{</code> and <code>\}</code> escapes. See
+<a href="strings.html">Strings</a>.</p>
+
+</section>
+<section id="structure">
+  <h2>Program structure</h2>
+
+<pre><code>module_variable: TYPE = LITERAL
+def function(...) -&gt; TYPE
+    ...
+puredef function(...) -&gt; TYPE
+    ...
+struct Name:
+    field: TYPE
+class Name:
+    ...
+thread Name() on CONDITION:
+    ...
+comptime NAME: TYPE = EXPRESSION
+import module
+from module import name
+lazyimport module as alias
+lazyfrom module import name</code></pre>
+<p>Those are the module-level forms. A module variable initializer must be a
+literal; use <a href="comptime.html"><code>comptime</code></a> to compute a
+global value. Bare runtime statements at module level are rejected. Execution
+always starts at <code>def main() -> Int32</code>; <code>main</code> takes no
+parameters and its return value is the process exit code.</p>
+<p>Blocks are indented. Function headers end in <code>-> TYPE</code> with
+<strong>no colon</strong>. Conditions and iterable headers do end with a colon:
+<code>if x:</code>, <code>while x:</code>, <code>for x in xs:</code>,
+<code>thread T() on flag:</code>, and
+<code>comptime N: TYPE:</code> for the block form.</p>
+
+</section>
+<section id="functions">
+  <h2>Functions and calls</h2>
+
+<pre><code>def name(param: TYPE = CONSTANT, ...) -&gt; RETURN_TYPE
+    ...
+puredef name(param: TYPE) -&gt; RETURN_TYPE
+    ...</code></pre>
+<p>Every parameter has a type. Defaults must be constant expressions, a
+parameter without a default cannot follow one with a default, and a trailing
+comma in the parameter list is rejected. A function with a non-<code>NoneType</code>
+return type must return on every path. Functions must be defined before they
+are called; there are no function values, lambdas, closures or name overloading.</p>
+<p><code>puredef</code> forbids global writes, native calls, threads and calls
+to impure functions. Local variables, including local containers and
+<code>self</code>, may still change. Pure builtins are <code>len</code>,
+<code>chr</code> and <code>dict_key</code>. A class's <code>__eq__</code> must be pure.</p>
+<p>Calls take positional arguments, named arguments such as <code>f(b=2)</code>,
+and the spread forms <code>*xs</code> and <code>**opts</code>. A fixed
+parameter, a <code>*args: List[T]</code> parameter and a
+<code>**kwargs: Dict[String, T]</code> parameter may appear in that order;
+there is at most one of each. Builtins, list mutators, <code>range()</code> and
+native calls do not accept keywords or spreads. See
+<a href="variadics.html">Variadics</a> for the complete rules and messages.</p>
+
+</section>
+<section id="types">
+  <h2>Values, casts, unions and references</h2>
+
+<p>Declare with <code>name: TYPE = expression</code>. Plain assignment is
+<code>name = expression</code>; augmented forms are
+<code>+= -= *= /= %= //=</code>. Numeric and string types convert only through
+an explicit cast, written <code>TYPE(value)</code>. A cast source must be a
+number, <code>String</code>, <code>Bool</code>, or a union whose members are all
+castable to the target. A union cast converts the active member at runtime.</p>
+<p>Signed integer ranges are <code>-2^(w-1)</code> to <code>2^(w-1)-1</code>,
+unsigned ranges are <code>0</code> to <code>2^w-1</code>. Out-of-range literals
+are compile errors even without <code>--debug</code>; runtime overflow checks
+are described on the <a href="runtime.html">Runtime checks</a> page.</p>
+<p>A union variable accepts any listed member. Assigning a concrete value
+narrows the variable to that type in the current scope; branches and loops
+reset it to the declared union. There is no <code>is Int</code> test &mdash;
+narrowing is assignment-based. Explicit unions and type groups such as
+ <code>Int</code> may be used as <code>List</code> element types and as
+ <code>Dict</code> key or value types; a group expands to its concrete union.
+ See <a href="unions.html">Unions</a>.</p>
+<pre><code><span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">a</span>: <span class="tok-type">Int</span> | <span class="tok-type">Float</span> = <span class="tok-num">5</span>
+    <span class="tok-fn">b</span>: <span class="tok-type">Int32</span> = <span class="tok-fn">a</span>
+    <span class="tok-fn">print</span>(<span class="tok-fn">b</span>)
+    <span class="tok-fn">a</span> = <span class="tok-num">3.5</span>
+    <span class="tok-fn">c</span>: <span class="tok-type">Float32</span> = <span class="tok-fn">a</span>
+    <span class="tok-fn">print</span>(<span class="tok-fn">c</span>)
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>
+</code></pre><div class="out">5
+3.500000</div>
+<p>A reference is created only in a declaration: <code>r: T = x^</code> makes
+<code>r</code> and <code>x</code> share storage. <code>x = y^</code> and
+<code>(a + b)^</code> are errors. Structs and classes copy on assignment and
+when passed to a function, so a reference (or a direct field write) is how a
+callee changes a caller's value. See <a href="references.html">References</a>.</p>
+<pre><code><span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">n</span>: <span class="tok-type">Int32</span> = <span class="tok-type">Int32</span>(<span class="tok-str">&quot;42&quot;</span>)
+    <span class="tok-fn">f</span>: <span class="tok-type">Float64</span> = <span class="tok-type">Float64</span>(<span class="tok-fn">n</span>)
+    <span class="tok-fn">print</span>(<span class="tok-fn">n</span>)
+    <span class="tok-fn">print</span>(<span class="tok-fn">f</span>)
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>
+</code></pre><div class="out">42
+42.000000</div>
+<p>More conversions and their error messages are on the
+<a href="casts.html">Casts</a> page.</p>
+
+</section>
+<section id="collections">
+  <h2>Lists, dicts and iteration</h2>
+
+<p>List literals use <code>[a, b, c]</code>, dict literals use
+<code>{"key": value}</code>. Indexing is <code>xs[0]</code> and a one-colon
+slice is <code>xs[1:3]</code>; a step is not supported. Lists and dicts have
+mutators such as <code>append</code>, <code>insert</code>, <code>remove</code>,
+<code>pop</code>, <code>clear</code>, <code>get</code>, <code>keys</code> and
+<code>values</code>; the <a href="containers.html">Containers</a> page lists
+every method.</p>
+<p><code>for x in xs:</code> visits list elements, dict keys, or a custom class
+that provides <code>done()</code>, <code>value()</code> and
+<code>advance()</code>. <code>range(n)</code>, <code>range(a, b)</code> and
+<code>range(a, b, step)</code> are lowered to the std <code>Iterable</code>.
+See <a href="flow.html#for">Flow</a>.</p>
+
+</section>
+<section id="operators">
+  <h2>Operators and precedence</h2>
+
+<p>From weakest to strongest binding:</p>
+<table>
+<tr><th>Level</th><th>Operators</th><th>Rule</th></tr>
+<tr><td>1</td><td><code>or</code></td><td>left associative</td></tr>
+<tr><td>2</td><td><code>and</code></td><td>left associative</td></tr>
+<tr><td>3</td><td><code>not</code></td><td>prefix</td></tr>
+<tr><td>4</td><td><code>== != &lt; &gt; &lt;= &gt;=</code></td><td>one comparison split</td></tr>
+<tr><td>5</td><td><code>+ -</code></td><td>left associative</td></tr>
+<tr><td>6</td><td><code>* / // %</code></td><td>left associative</td></tr>
+<tr><td>7</td><td>unary <code>-</code></td><td>lower than <code>**</code>: <code>-2 ** 2</code> is <code>-(2 ** 2)</code></td></tr>
+<tr><td>8</td><td><code>**</code></td><td>right-recursive, but chained powers are rejected</td></tr>
+<tr><td>9</td><td>calls, casts, parentheses, fields, indexes, slices</td><td>postfix/primary</td></tr>
+</table>
+<p>Unary <code>+</code> is rejected. Both operands of an arithmetic or
+comparison operator must have the same type. There are no bitwise operators:
+<code>&amp;</code>, <code>|</code>, <code>~</code>, <code>&lt;&lt;</code> and
+<code>&gt;&gt;</code> are not expressions. <code>|</code> separates union
+members, and the opt-in <a href="bitops.html">bitops</a> module provides
+<code>band</code>, <code>bor</code>, <code>bxor</code>, <code>bnot</code>,
+<code>shl</code> and <code>shr</code> for <code>UInt32</code>.</p>
+<p>A class can overload <code>== != &lt; &gt; &lt;= &gt;= + - * / // % **</code>,
+unary <code>-</code>, <code>not</code>, and <code>[]</code> reads and writes
+with dunder methods. Arithmetic overloads return the receiver's class,
+<code>__eq__</code> must be pure, binary overloads are not inherited, and
+slices are not overloadable. See <a href="classes.html#operators">Classes</a>.</p>
+
+</section>
+<section id="control">
+  <h2>Control flow</h2>
+
+<pre><code>if CONDITION:
+    ...
+elif CONDITION:
+    ...
+else:
+    ...
+while CONDITION:
+    ...
+for ITEM in COLLECTION:
+    ...
+return VALUE
+break
+continue</code></pre>
+<p><code>return</code>, <code>break</code> and <code>continue</code> are
+statements. Conditions must be <code>Bool</code>. Threads are module-level
+only, take no parameters, and run while their <code>on</code> condition is
+<code>True</code>; at most 1024 may exist and all are joined after
+<code>main</code>. See <a href="threads.html">Threads</a>.</p>
+
+</section>
+<section id="records">
+  <h2>Structs, classes and operator overloading</h2>
+
+<pre><code>struct Point:
+    x: Int32
+    y: Int32
+
+class Counter:
+    n: Int32
+    def __init__(self: Counter, start: Int32)
+        self.n = start
+    def bump(self: Counter) -&gt; Int32
+        self.n = self.n + 1
+        return self.n</code></pre>
+<p>Structs are initialized with named fields: <code>Point(x=3, y=4)</code>.
+Classes may have methods, inheritance, <code>__init__</code>,
+<code>__str__</code> and operator dunders; the first parameter of a method is
+the explicitly typed <code>self</code>. Both copy on assignment and on calls.
+These are the verified results of the declarations above:</p>
+<pre><code><span class="tok-kw">class</span> <span class="tok-fn">Counter</span>:
+    <span class="tok-fn">n</span>: <span class="tok-type">Int32</span>
+    <span class="tok-kw">def</span> <span class="tok-fn">__init__</span>(<span class="tok-fn">self</span>: <span class="tok-fn">Counter</span>, <span class="tok-fn">start</span>: <span class="tok-type">Int32</span>)
+        <span class="tok-fn">self</span>.<span class="tok-fn">n</span> = <span class="tok-fn">start</span>
+    <span class="tok-kw">def</span> <span class="tok-fn">bump</span>(<span class="tok-fn">self</span>: <span class="tok-fn">Counter</span>) -&gt; <span class="tok-type">Int32</span>
+        <span class="tok-fn">self</span>.<span class="tok-fn">n</span> = <span class="tok-fn">self</span>.<span class="tok-fn">n</span> + <span class="tok-num">1</span>
+        <span class="tok-kw">return</span> <span class="tok-fn">self</span>.<span class="tok-fn">n</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">c</span>: <span class="tok-fn">Counter</span> = <span class="tok-fn">Counter</span>(<span class="tok-num">4</span>)
+    <span class="tok-fn">print</span>(<span class="tok-fn">c</span>.<span class="tok-fn">bump</span>())
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>
+</code></pre><div class="out">5</div>
+<p>Native modules can also declare classes. A manifest <code>class</code>
+directive creates a real Threadon class with a hidden <code>__handle: String</code>
+field, not a struct. See <a href="modules.html">Imports and native modules</a>.</p>
+
+</section>
+<section id="imports">
+  <h2>Imports, lazy imports and native modules</h2>
+
+<pre><code>import math
+import stats as s
+from strings import split, join
+lazyimport heavy as h
+lazyfrom heavy import prepare</code></pre>
+<p>Imports are module-level only. Wildcard imports and imported variables are
+rejected, and a trailing comma in an import list is rejected. Eager imports
+load at compile time; <code>lazyimport</code> and <code>lazyfrom</code> defer
+loading until a name from that module is actually used. Signatures, including
+variadic ones, travel with the import.</p>
+<p>A native module directory contains a file named <code>manifest</code> with
+directives such as <code>module NAME</code>, <code>lang c|cpp|c++|rust|python|threadon</code>,
+<code>source FILE</code>, <code>flag ...</code>, <code>link ...</code>,
+<code>export NAME RET [ARGS...]</code>, <code>class NAME init [ARGS...]</code>
+and <code>class NAME method METHOD [ARGS...] -&gt; RET</code>. C uses
+<code>gcc</code>, C++ uses <code>g++</code>, Rust uses
+<code>rustc --crate-type cdylib</code>, and Python uses a <code>g++</code>
+bridge. Native memory is not managed by Threadon's collector. See
+<a href="modules.html">Imports</a>.</p>
+
+</section>
+<section id="builtins">
+  <h2>Builtins and the auto-imported std lib</h2>
+
+<p>These seven functions are built into the language:</p>
+<table>
+<tr><th>Function</th><th>Signature</th></tr>
+<tr><td><code>print</code></td><td><code>(values: poly*) -> NoneType</code></td></tr>
+<tr><td><code>input</code></td><td><code>(prompt: String) -> String</code></td></tr>
+<tr><td><code>len</code></td><td><code>(coll: poly) -> Int64</code>; works on strings, lists and dicts</td></tr>
+<tr><td><code>dict_key</code></td><td><code>(dict: poly, index: Int64) -> poly</code></td></tr>
+<tr><td><code>chr</code></td><td><code>(code: Int32) -> String</code></td></tr>
+<tr><td><code>thread_exit</code></td><td><code>() -> NoneType</code>; ends the calling thread</td></tr>
+<tr><td><code>collect</code></td><td><code>() -> NoneType</code>; runs a full GC cycle</td></tr>
+</table>
+<p>The tiny <code>std</code> module is imported automatically. It provides
+<code>abs</code>, <code>max</code>, <code>min</code>, <code>clamp</code>,
+<code>is_even</code>, <code>is_odd</code>, <code>Iterable</code>,
+<code>range</code>, and the <code>_i64</code> variants
+<code>abs_i64</code>, <code>max_i64</code>, <code>min_i64</code>,
+<code>clamp_i64</code>, plus <code>between</code>, <code>is_multiple</code>,
+<code>square_int</code> and <code>diff_int</code>. See
+<a href="stdlib.html">Std lib</a>; 26 more modules are opt-in on the
+<a href="libraries.html">Libraries</a> page.</p>
+
+</section>
+<section id="tools">
+  <h2>Command line, tests and safety</h2>
+
+<pre><code>python3 -m threadon FILE.th [options]
+python3 -m threadon test [-k PATTERN] [FILE.th ...]
+threadon init NAME [--here] [--force] [--dir DIR]
+threadon add NAME PATH
+threadon build [flags]
+threadon run [flags]
+threadon test [flags]
+threadon clean [--modules]
+threadon cache path|list|clear</code></pre>
+<p>Compiler options are <code>-o FILE</code>, <code>--run</code>,
+<code>--run-tests</code>, <code>-k PATTERN</code>, <code>--exe FILE</code>,
+repeatable <code>-I DIR</code>, <code>-O N</code> (default 0),
+<code>--debug</code> and <code>--flag-inf</code>. <code>init NAME</code> creates
+a new directory; <code>--here</code> keeps the old in-place behaviour. See
+<a href="cli.html">CLI</a> and <a href="projects.html">Projects</a>.</p>
+<p>A <code>test.th</code> file contains <code>def test_*() -> Bool</code>
+functions plus optional <code>setup()</code> and <code>teardown()</code>. The
+generated runner prints <code>[PASS]</code>/<code>[FAIL]</code> lines and exits
+with the number of failures. See <a href="testing.html">Testing</a>.</p>
+<p>Stack depth, empty <code>pop()</code>, the 1024-thread cap and integer
+literal ranges are checked regardless of flags. <code>--debug</code> adds
+overflow, division, cast, truncation, shift, index and key checks;
+<code>--flag-inf</code> rejects non-finite floats. See
+<a href="runtime.html">Runtime checks</a>.</p>
+
+</section>
+<section id="tour">
+  <h2>A complete program</h2>
+
+<p>This one file uses a struct, a typed local, a list loop, a named-field
+initializer, a function call and an <code>f</code>-string:</p>
+<pre><code><span class="tok-kw">struct</span> <span class="tok-fn">Point</span>:
+    <span class="tok-fn">x</span>: <span class="tok-type">Int32</span>
+    <span class="tok-fn">y</span>: <span class="tok-type">Int32</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">sq</span>(<span class="tok-fn">p</span>: <span class="tok-fn">Point</span>) -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-kw">return</span> <span class="tok-fn">p</span>.<span class="tok-fn">x</span> * <span class="tok-fn">p</span>.<span class="tok-fn">x</span> + <span class="tok-fn">p</span>.<span class="tok-fn">y</span> * <span class="tok-fn">p</span>.<span class="tok-fn">y</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">xs</span>: <span class="tok-type">List</span>[<span class="tok-type">Int32</span>] = [<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>]
+    <span class="tok-fn">total</span>: <span class="tok-type">Int32</span> = <span class="tok-num">0</span>
+    <span class="tok-kw">for</span> <span class="tok-fn">x</span> <span class="tok-kw">in</span> <span class="tok-fn">xs</span>:
+        <span class="tok-fn">total</span> += <span class="tok-fn">x</span>
+    <span class="tok-fn">p</span>: <span class="tok-fn">Point</span> = <span class="tok-fn">Point</span>(<span class="tok-fn">x</span>=<span class="tok-num">3</span>, <span class="tok-fn">y</span>=<span class="tok-num">4</span>)
+    <span class="tok-fn">print</span>(<span class="tok-fn">total</span>)
+    <span class="tok-fn">print</span>(<span class="tok-fn">sq</span>(<span class="tok-fn">p</span>))
+    <span class="tok-fn">print</span>(<span class="tok-fn">f</span><span class="tok-str">&quot;sum={total} len={len(xs)}&quot;</span>)
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>
+</code></pre><div class="out">6
+25
+sum=6 len=3</div>
+<p>Compile and run it with
+<code>python3 -m threadon --run tour.th</code>, or build a native executable
+with <code>python3 -m threadon --exe tour tour.th</code>.</p>
+
+</section>
+<section id="limits">
+  <h2>What is deliberately small</h2>
+
+<p>The full list is on <a href="limits.html">Limits</a>. The short version:</p>
+<ul>
+<li>No generics of your own, no type inference, no <code>var</code>, no enums and no <code>const</code>.</li>
+<li>No function values, lambdas, closures, multiple return values or function-name overloading.</li>
+<li>No exceptions or <code>try</code>; failing operations are compile-time diagnostics or explicit runtime errors.</li>
+<li>No automatic garbage collection: call <a href="gc.html"><code>collect()</code></a> yourself.</li>
+<li>No bitwise operators; use the <a href="bitops.html">bitops</a> module.</li>
+<li>No raw pointers or pointer arithmetic; <code>^</code> is the only reference form.</li>
+<li>No hex/binary/octal literals, no chained <code>**</code>, no unary <code>+</code> and no slice step.</li>
+</ul>
+<p>That is the language. Every item above has a dedicated page linked from the
+<a href="index.html">home page</a> and from the navigation bar.</p>
+
+</section>
+
+<p class="pagenav">
+  <a href="projects.html">&larr; Back: Projects</a>
+  <a href="cheatsheet.html">Cheatsheet &rarr;</a>
+</p>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <p>Threadon 3.0 &middot; If something here disagrees with the compiler, the compiler wins.</p>
+  </div>
+</footer>
+
+</body>
+</html>

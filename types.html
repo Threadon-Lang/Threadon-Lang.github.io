@@ -24,7 +24,7 @@
 
 <section id="list">
   <h2>The type list</h2>
-  <p>Threadon has sixteen built-in types.</p>
+  <p>Threadon recognizes twenty type keywords: sixteen concrete scalar types plus the group aliases <code>Int</code>, <code>Float</code>, <code>Number</code> and <code>Builtin</code>. <code>List[T]</code> and <code>Dict[K, V]</code> are parameterized containers.</p>
   <table>
     <tr><th>Type</th><th>What it holds</th><th>Notes</th></tr>
     <tr><td><code>Int8</code></td><td>8-bit signed integer</td><td>wraps, range -128 to 127</td></tr>
@@ -54,7 +54,7 @@
 <pre><code>a: <span class="tok-type">Int8</span> = <span class="tok-type">Int8</span>(<span class="tok-num">10</span>)
 b: <span class="tok-type">Int16</span> = <span class="tok-type">Int16</span>(<span class="tok-num">300</span>)
 c: <span class="tok-type">Int32</span> = <span class="tok-num">70000</span></code></pre>
-  <p>If you go past the range of an integer you'll get an error if you've enabled --debug and if you're using floats you will get an error if you use the flag --flag-inf.</p>
+  <p>An integer literal outside its declared range is a compile error even without <code>--debug</code>. Runtime overflow and cast checks are added by <code>--debug</code>; float operations can be checked with the independent <code>--flag-inf</code> flag. See <a href="runtime.html">Runtime checks</a>.</p>
   <p>Look at what happens as an <code>Int8</code> climbs past its maximum of 127:</p>
 <pre><code><span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
     print(<span class="tok-type">Int8</span>(<span class="tok-num">127</span>))

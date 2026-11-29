@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Variadic functions — Threadon</title>
+<meta name="description" content="Complete Threadon guide to variadic functions: *args, **kwargs, spreading, methods, rules and every error message.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <p class="crumb"><a href="index.html" style="color:#8fd8bd">Threadon</a> / Variadics</p>
+    <h1>Variadic functions</h1>
+    <p class="tag">accept any number of arguments, with lists and dicts you already know</p>
+  </div>
+</header>
+
+<div id="site-nav" data-current="variadics.html"></div>
+<script src="nav.js"></script>
+
+<main class="wrap">
+
+<section id="why">
+  <h2>Why variadics</h2>
+
+<p>A normal function has a fixed number of parameters. A <strong>variadic</strong>
+function also accepts an arbitrary tail of positional values, an arbitrary set of
+named values, or both. Threadon collects those extra values into ordinary
+containers: a <code>List</code> for <code>*args</code> and a <code>Dict</code> for
+<code>**kwargs</code>. There is no new runtime type to learn.</p>
+<p>Read the short introduction on the <a href="functions.html#variadic">Functions</a>
+page first if you only need a reminder. This page is the complete reference,
+including the call-site rules and every compile-time error you can trigger.</p>
+
+</section>
+<section id="declaring">
+  <h2>Declaring <code>*args</code></h2>
+
+<p>Put a <code>*</code> in front of the last parameter name and give it a
+<code>List[T]</code> type. Every positional argument that does not fit a fixed
+parameter is appended to that list.</p>
+<pre><code><span class="tok-kw">def</span> <span class="tok-fn">total</span>(*<span class="tok-fn">xs</span>: <span class="tok-type">List</span>[<span class="tok-type">Int32</span>]) -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">s</span>: <span class="tok-type">Int32</span> = <span class="tok-num">0</span>
+    <span class="tok-kw">for</span> <span class="tok-fn">x</span> <span class="tok-kw">in</span> <span class="tok-fn">xs</span>:
+        <span class="tok-fn">s</span> += <span class="tok-fn">x</span>
+    <span class="tok-kw">return</span> <span class="tok-fn">s</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">print</span>(<span class="tok-fn">total</span>(<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>))
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>
+</code></pre><div class="out">6</div>
+<p>The name <code>xs</code> is arbitrary. The parameter is a normal
+<code>List[Int32]</code> inside the body: you can iterate it, index it, pass it
+on, or call <code>len(xs)</code>. If the caller supplies no extra values, the
+list is empty. The compiler inserts the empty list for you.</p>
+<p>Only one <code>*args</code> parameter is allowed, and it must come after all
+fixed parameters. A second <code>*</code>, a fixed parameter after it, or a
+non-<code>List</code> type are all compile-time errors.</p>
+
+</section>
+<section id="kwargs">
+  <h2>Declaring <code>**kwargs</code></h2>
+
+<p>Put <code>**</code> in front of the last parameter name and give it a
+<code>Dict[String, T]</code> type. Keys must be <code>String</code>; the value
+type is whatever you need. Named arguments at the call site become entries in
+that dictionary.</p>
+<pre><code><span class="tok-kw">def</span> <span class="tok-fn">total</span>(<span class="tok-fn">a</span>: <span class="tok-type">Int32</span>, **<span class="tok-fn">opts</span>: <span class="tok-type">Dict</span>[<span class="tok-type">String</span>, <span class="tok-type">Int32</span>]) -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">s</span>: <span class="tok-type">Int32</span> = <span class="tok-fn">a</span>
+    <span class="tok-kw">for</span> <span class="tok-fn">k</span> <span class="tok-kw">in</span> <span class="tok-fn">opts</span>:
+        <span class="tok-fn">s</span> += <span class="tok-fn">opts</span>[<span class="tok-fn">k</span>]
+    <span class="tok-kw">return</span> <span class="tok-fn">s</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">print</span>(<span class="tok-fn">total</span>(<span class="tok-num">1</span>, <span class="tok-fn">x</span>=<span class="tok-num">2</span>, <span class="tok-fn">y</span>=<span class="tok-num">3</span>))
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>
+</code></pre><div class="out">6</div>
+<p>Here <code>opts</code> is a real <code>Dict[String, Int32]</code>. Iterating
+a dict yields its keys, so <code>for k in opts</code> visits <code>x</code> and
+<code>y</code>, and <code>opts[k]</code> reads the value. A call with no named
+arguments gives an empty dict.</p>
+<p>You can declare <code>**kwargs</code> without <code>*args</code>, as above.
+The key type must be <code>String</code>; <code>Dict[Int32, Int32]</code> is
+rejected.</p>
+
+</section>
+<section id="both">
+  <h2>Using <code>*args</code> and <code>**kwargs</code> together</h2>
+
+<p>When a function has both, the order is fixed: fixed parameters, then
+<code>*args</code>, then <code>**kwargs</code>. The fixed parameters are filled
+first, the remaining positional values go into the list, and the named values
+go into the dict.</p>
+<pre><code><span class="tok-kw">def</span> <span class="tok-fn">total</span>(<span class="tok-fn">a</span>: <span class="tok-type">Int32</span>, *<span class="tok-fn">rest</span>: <span class="tok-type">List</span>[<span class="tok-type">Int32</span>], **<span class="tok-fn">opts</span>: <span class="tok-type">Dict</span>[<span class="tok-type">String</span>, <span class="tok-type">Int32</span>]) -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">s</span>: <span class="tok-type">Int32</span> = <span class="tok-fn">a</span>
+    <span class="tok-kw">for</span> <span class="tok-fn">x</span> <span class="tok-kw">in</span> <span class="tok-fn">rest</span>:
+        <span class="tok-fn">s</span> += <span class="tok-fn">x</span>
+    <span class="tok-kw">for</span> <span class="tok-fn">k</span> <span class="tok-kw">in</span> <span class="tok-fn">opts</span>:
+        <span class="tok-fn">s</span> += <span class="tok-fn">opts</span>[<span class="tok-fn">k</span>]
+    <span class="tok-kw">return</span> <span class="tok-fn">s</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">print</span>(<span class="tok-fn">total</span>(<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>, <span class="tok-fn">x</span>=<span class="tok-num">4</span>, <span class="tok-fn">y</span>=<span class="tok-num">5</span>))
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>
+</code></pre><div class="out">15</div>
+<p>The call <code>total(1, 2, 3, x=4, y=5)</code> binds <code>a = 1</code>,
+<code>rest = [2, 3]</code> and <code>opts = {"x": 4, "y": 5}</code>, so the
+result is <code>1 + 2 + 3 + 4 + 5 = 15</code>. Named arguments may appear in any
+order; dictionary iteration order is not something to rely on, but summing the
+values is safe.</p>
+
+</section>
+<section id="defaults">
+  <h2>Defaults before the variadic parameters</h2>
+
+<p>Fixed parameters before the variadic ones may have default values. This is a
+common way to make the first argument optional while still accepting a tail.</p>
+<pre><code><span class="tok-kw">def</span> <span class="tok-fn">total</span>(<span class="tok-fn">a</span>: <span class="tok-type">Int32</span> = <span class="tok-num">10</span>, *<span class="tok-fn">rest</span>: <span class="tok-type">List</span>[<span class="tok-type">Int32</span>], **<span class="tok-fn">opts</span>: <span class="tok-type">Dict</span>[<span class="tok-type">String</span>, <span class="tok-type">Int32</span>]) -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">s</span>: <span class="tok-type">Int32</span> = <span class="tok-fn">a</span>
+    <span class="tok-kw">for</span> <span class="tok-fn">x</span> <span class="tok-kw">in</span> <span class="tok-fn">rest</span>:
+        <span class="tok-fn">s</span> += <span class="tok-fn">x</span>
+    <span class="tok-kw">for</span> <span class="tok-fn">k</span> <span class="tok-kw">in</span> <span class="tok-fn">opts</span>:
+        <span class="tok-fn">s</span> += <span class="tok-fn">opts</span>[<span class="tok-fn">k</span>]
+    <span class="tok-kw">return</span> <span class="tok-fn">s</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">print</span>(<span class="tok-fn">total</span>())
+    <span class="tok-fn">print</span>(<span class="tok-fn">total</span>(<span class="tok-num">1</span>, *[], **{}))
+    <span class="tok-fn">print</span>(<span class="tok-fn">total</span>(<span class="tok-num">1</span>, <span class="tok-num">2</span>, **{}))
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>
+</code></pre><div class="out">10
+1
+3</div>
+<p><code>total()</code> uses the default <code>a = 10</code> with an empty list and
+an empty dict. The other two calls show that empty spread values are legal.
+Variadic parameters themselves cannot have defaults &mdash; they are already
+empty when nothing is supplied.</p>
+
+</section>
+<section id="spread">
+  <h2>Spreading containers at the call site</h2>
+
+<p>Use <code>*</code> before a <code>List</code> expression to pass its elements
+as separate positional arguments, and <code>**</code> before a
+<code>Dict[String, T]</code> expression to pass its entries as named arguments.
+This works with literals (<code>*[]</code>, <code>**{}</code>) and with
+variables.</p>
+<pre><code><span class="tok-kw">def</span> <span class="tok-fn">total</span>(<span class="tok-fn">a</span>: <span class="tok-type">Int32</span>, *<span class="tok-fn">rest</span>: <span class="tok-type">List</span>[<span class="tok-type">Int32</span>], **<span class="tok-fn">opts</span>: <span class="tok-type">Dict</span>[<span class="tok-type">String</span>, <span class="tok-type">Int32</span>]) -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">s</span>: <span class="tok-type">Int32</span> = <span class="tok-fn">a</span>
+    <span class="tok-kw">for</span> <span class="tok-fn">x</span> <span class="tok-kw">in</span> <span class="tok-fn">rest</span>:
+        <span class="tok-fn">s</span> += <span class="tok-fn">x</span>
+    <span class="tok-kw">for</span> <span class="tok-fn">k</span> <span class="tok-kw">in</span> <span class="tok-fn">opts</span>:
+        <span class="tok-fn">s</span> += <span class="tok-fn">opts</span>[<span class="tok-fn">k</span>]
+    <span class="tok-kw">return</span> <span class="tok-fn">s</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">xs</span>: <span class="tok-type">List</span>[<span class="tok-type">Int32</span>] = [<span class="tok-num">2</span>, <span class="tok-num">3</span>]
+    <span class="tok-fn">opts</span>: <span class="tok-type">Dict</span>[<span class="tok-type">String</span>, <span class="tok-type">Int32</span>] = {<span class="tok-str">&quot;a&quot;</span>: <span class="tok-num">4</span>, <span class="tok-str">&quot;b&quot;</span>: <span class="tok-num">5</span>}
+    <span class="tok-fn">print</span>(<span class="tok-fn">total</span>(<span class="tok-num">1</span>, *<span class="tok-fn">xs</span>, **<span class="tok-fn">opts</span>))
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>
+</code></pre><div class="out">15</div>
+<p>This is equivalent to <code>total(1, 2, 3, a=4, b=5)</code>. At most one
+<code>*</code> spread and one <code>**</code> spread may appear in a single
+call.</p>
+<p>Do not combine a spread with extra plain positional values, or a
+<code>**</code> spread with plain named arguments. Both combinations are
+compile-time errors, because the compiler would have to choose an order:</p>
+<ul>
+<li><code>f(1, 2, *xs)</code> &rarr; <em>cannot mix extra positional arguments with *arguments</em></li>
+<li><code>f(x=1, **opts)</code> &rarr; <em>cannot mix keyword arguments with **keyword arguments</em></li>
+</ul>
+</section>
+<section id="methods">
+  <h2>Methods and constructors</h2>
+
+<p>Variadic parameters work the same way on methods and on <code>__init__</code>.
+For a method, the fixed <code>self</code> parameter comes first and is not part of
+the variadic tail. For a constructor, the arguments follow the class name.</p>
+<pre><code><span class="tok-kw">class</span> <span class="tok-fn">Acc</span>:
+    <span class="tok-fn">total</span>: <span class="tok-type">Int32</span>
+    <span class="tok-kw">def</span> <span class="tok-fn">__init__</span>(<span class="tok-fn">self</span>: <span class="tok-fn">Acc</span>, <span class="tok-fn">start</span>: <span class="tok-type">Int32</span>, **<span class="tok-fn">opts</span>: <span class="tok-type">Dict</span>[<span class="tok-type">String</span>, <span class="tok-type">Int32</span>])
+        <span class="tok-fn">self</span>.<span class="tok-fn">total</span> = <span class="tok-fn">start</span>
+        <span class="tok-kw">for</span> <span class="tok-fn">k</span> <span class="tok-kw">in</span> <span class="tok-fn">opts</span>:
+            <span class="tok-fn">v</span>: <span class="tok-type">Int32</span> = <span class="tok-fn">opts</span>[<span class="tok-fn">k</span>]
+            <span class="tok-fn">self</span>.<span class="tok-fn">total</span> = <span class="tok-fn">self</span>.<span class="tok-fn">total</span> + <span class="tok-fn">v</span>
+    <span class="tok-kw">def</span> <span class="tok-fn">add</span>(<span class="tok-fn">self</span>: <span class="tok-fn">Acc</span>, *<span class="tok-fn">xs</span>: <span class="tok-type">List</span>[<span class="tok-type">Int32</span>]) -&gt; <span class="tok-type">Int32</span>
+        <span class="tok-kw">for</span> <span class="tok-fn">x</span> <span class="tok-kw">in</span> <span class="tok-fn">xs</span>:
+            <span class="tok-fn">self</span>.<span class="tok-fn">total</span> = <span class="tok-fn">self</span>.<span class="tok-fn">total</span> + <span class="tok-fn">x</span>
+        <span class="tok-kw">return</span> <span class="tok-fn">self</span>.<span class="tok-fn">total</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">a</span>: <span class="tok-fn">Acc</span> = <span class="tok-fn">Acc</span>(<span class="tok-num">1</span>, <span class="tok-fn">x</span>=<span class="tok-num">2</span>, <span class="tok-fn">y</span>=<span class="tok-num">3</span>)
+    <span class="tok-fn">print</span>(<span class="tok-fn">a</span>.<span class="tok-fn">add</span>(<span class="tok-num">4</span>, <span class="tok-num">5</span>))
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>
+</code></pre><div class="out">15</div>
+<p><code>Acc(1, x=2, y=3)</code> calls <code>__init__</code> with
+<code>start = 1</code> and <code>opts = {"x": 2, "y": 3}</code>. Then
+<code>a.add(4, 5)</code> passes <code>xs = [4, 5]</code>. Creating a class
+without <code>__init__</code> and passing any arguments to it is an error.</p>
+
+</section>
+<section id="imports">
+  <h2>Imports, lazy imports and inlining</h2>
+
+<p>Variadic signatures are part of a function's signature and travel with
+imports. Both eager and lazy imports keep them:</p>
+<pre><code><span class="tok-cm"># lib.th</span>
+<span class="tok-kw">def</span> <span class="tok-fn">total</span>(*<span class="tok-fn">xs</span>: <span class="tok-type">List</span>[<span class="tok-type">Int32</span>]) -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">s</span>: <span class="tok-type">Int32</span> = <span class="tok-num">0</span>
+    <span class="tok-kw">for</span> <span class="tok-fn">x</span> <span class="tok-kw">in</span> <span class="tok-fn">xs</span>:
+        <span class="tok-fn">s</span> += <span class="tok-fn">x</span>
+    <span class="tok-kw">return</span> <span class="tok-fn">s</span>
+</code></pre><pre><code><span class="tok-cm"># main.th</span>
+<span class="tok-kw">import</span> <span class="tok-fn">lib</span>
+<span class="tok-kw">lazyimport</span> <span class="tok-fn">stats</span> <span class="tok-kw">as</span> <span class="tok-fn">s</span>
+<span class="tok-fn">print</span>(<span class="tok-fn">lib</span>.<span class="tok-fn">total</span>(<span class="tok-num">2</span>, <span class="tok-num">3</span>, <span class="tok-num">4</span>))
+</code></pre>
+<p>Inlining (<code>-O N</code>) does not change the behaviour: a variadic call is
+bound to plain list/dict arguments before the optimizer sees it, so an inlined
+copy receives the same values. The same is true for methods reached through an
+imported class.</p>
+
+</section>
+<section id="rules">
+  <h2>Rules at a glance</h2>
+
+<table>
+<tr><th>Question</th><th>Answer</th></tr>
+<tr><td>How many <code>*args</code> parameters?</td><td>At most one.</td></tr>
+<tr><td>How many <code>**kwargs</code> parameters?</td><td>At most one.</td></tr>
+<tr><td>Order of parameters?</td><td>Fixed, then <code>*args</code>, then <code>**kwargs</code>.</td></tr>
+<tr><td>Type of <code>*args</code>?</td><td><code>List[T]</code>; <code>T</code> is the element type.</td></tr>
+<tr><td>Type of <code>**kwargs</code>?</td><td><code>Dict[String, T]</code>; the key type must be <code>String</code>.</td></tr>
+<tr><td>Can variadic parameters have defaults?</td><td>No. They default to an empty list/dict automatically.</td></tr>
+<tr><td>Can <code>main</code> be variadic?</td><td>No. The entry point takes no arguments.</td></tr>
+<tr><td>Can builtins be called with <code>*</code> or keywords?</td><td>No.</td></tr>
+<tr><td>Can <code>range()</code> or list mutators be spread?</td><td>No.</td></tr>
+<tr><td>Can I mix extra positional values with <code>*</code>?</td><td>No.</td></tr>
+<tr><td>Can I mix named arguments with <code>**</code>?</td><td>No.</td></tr>
+</table>
+<p>Keyword names are ordinary identifiers; they become string keys in the dict.
+Passing the same fixed parameter twice (positionally and by name) is an error,
+even when a <code>**kwargs</code> parameter exists.</p>
+
+</section>
+<section id="errors">
+  <h2>Error messages you may see</h2>
+
+<table>
+<tr><th>Error text</th><th>Cause</th></tr>
+<tr><td><code>*args parameter must have type List[T]</code></td><td>The <code>*</code> parameter is not a list.</td></tr>
+<tr><td><code>**kwargs parameter must have type Dict[String, T]</code></td><td>The <code>**</code> parameter is not a dict, or its keys are not strings.</td></tr>
+<tr><td><code>Variadic parameters must come last, *args before **kwargs</code></td><td>Wrong parameter order, or more than one <code>*</code>/<code>**</code>.</td></tr>
+<tr><td><code>Variadic parameter 'name' cannot have a default value</code></td><td>A default was written on a variadic parameter.</td></tr>
+<tr><td><code>got an unexpected keyword argument 'z'</code></td><td>A named argument was given to a function with no <code>**kwargs</code>.</td></tr>
+<tr><td><code>got multiple values for argument 'a'</code></td><td>A fixed parameter was supplied twice.</td></tr>
+<tr><td><code>got multiple values for keyword 'z'</code></td><td>The same keyword appears twice in a <code>**kwargs</code> call.</td></tr>
+<tr><td><code>cannot mix extra positional arguments with *arguments</code></td><td>Plain values were added after a <code>*</code> spread.</td></tr>
+<tr><td><code>cannot mix keyword arguments with **keyword arguments</code></td><td>Plain named arguments were added after a <code>**</code> spread.</td></tr>
+<tr><td><code>does not accept *arguments</code></td><td>A <code>*</code> spread was used on a function without <code>*args</code>.</td></tr>
+<tr><td><code>does not accept **keyword arguments</code></td><td>A <code>**</code> spread or keyword was used without <code>**kwargs</code>.</td></tr>
+<tr><td><code>accepts at most one *arguments value</code></td><td>Two <code>*</code> spreads in one call.</td></tr>
+<tr><td><code>accepts at most one **keyword arguments value</code></td><td>Two <code>**</code> spreads in one call.</td></tr>
+<tr><td><code>Builtin 'name' does not accept keyword or spread arguments</code></td><td>For example <code>print(*[1])</code>.</td></tr>
+<tr><td><code>List method 'name' does not accept keyword or spread arguments</code></td><td>For example <code>xs.append(*[1])</code>.</td></tr>
+<tr><td><code>range() does not accept keyword or spread arguments</code></td><td>For example <code>range(*[2])</code>.</td></tr>
+<tr><td><code>Class 'C' has no '__init__' taking arguments</code></td><td>Arguments were passed to a class without <code>__init__</code>.</td></tr>
+<tr><td><code>function 'main' cannot take parameters</code></td><td>The entry point was declared with parameters or variadics.</td></tr>
+</table>
+<p>These are all compile-time errors, reported before any LLVM IR is generated.
+There are no variadic-specific runtime errors: after binding, the callee simply
+receives normal <code>List</code> and <code>Dict</code> values.</p>
+
+</section>
+<section id="internals">
+  <h2>How a variadic call is bound</h2>
+
+<p>This is useful to know when an error message surprises you. Binding happens
+while the parser type-checks the call, in this order:</p>
+<ul>
+<li>Fill fixed parameters from positional arguments, then from named arguments whose name matches a fixed parameter.</li>
+<li>Collect leftover positional arguments (and a <code>*</code> spread) into the <code>List</code> for <code>*args</code>.</li>
+<li>Collect unmatched named arguments (and a <code>**</code> spread) into the <code>Dict</code> for <code>**kwargs</code>.</li>
+<li>Fill any remaining fixed parameters from their defaults; if a required one is still missing, report the ordinary arity error.</li>
+<li>Rewrite the call to an ordinary call with those list/dict values as its last arguments.</li>
+</ul>
+<p>After that, the checker, optimizer and code generator see a plain call. That is
+why variadic functions work with <code>puredef</code>, inlining, imports and
+methods without any special cases further down the pipeline. The only cost is
+the list and dict you asked for by declaring a variadic parameter.</p>
+
+</section>
+<section id="summary">
+  <h2>Quick reference</h2>
+
+<pre><code><span class="tok-kw">def</span> <span class="tok-fn">name</span>(<span class="tok-fn">fixed</span>: <span class="tok-fn">T</span> = <span class="tok-fn">value</span>, *<span class="tok-fn">args</span>: <span class="tok-type">List</span>[<span class="tok-fn">E</span>], **<span class="tok-fn">kwargs</span>: <span class="tok-type">Dict</span>[<span class="tok-type">String</span>, <span class="tok-fn">E2</span>]) -&gt; <span class="tok-fn">R</span>
+    <span class="tok-cm"># fixed   -&gt; a single T</span>
+    <span class="tok-cm"># args    -&gt; List[E]</span>
+    <span class="tok-cm"># kwargs  -&gt; Dict[String, E2]</span>
+
+<span class="tok-fn">name</span>(<span class="tok-fn">value</span>)                             <span class="tok-cm"># defaults for the rest</span>
+<span class="tok-fn">name</span>(<span class="tok-fn">value</span>, <span class="tok-fn">a</span>, <span class="tok-fn">b</span>)                       <span class="tok-cm"># args = [a, b]</span>
+<span class="tok-fn">name</span>(<span class="tok-fn">value</span>, <span class="tok-fn">key</span>=<span class="tok-num">1</span>)                      <span class="tok-cm"># kwargs = {&quot;key&quot;: 1}</span>
+<span class="tok-fn">name</span>(<span class="tok-fn">value</span>, *<span class="tok-fn">xs</span>, **<span class="tok-fn">opts</span>)                <span class="tok-cm"># spread both containers</span>
+</code></pre>
+<p>The declaration line above is a pattern, not a compilable program: choose
+concrete types and a return type in real code. See the
+<a href="reference.html">Language reference</a> for the rest of the syntax.</p>
+
+</section>
+
+<p class="pagenav">
+  <a href="functions.html">&larr; Back: Functions</a>
+  <a href="comptime.html">Compile-time values &rarr;</a>
+</p>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <p>Threadon 3.0 &middot; If something here disagrees with the compiler, the compiler wins.</p>
+  </div>
+</footer>
+
+</body>
+</html>

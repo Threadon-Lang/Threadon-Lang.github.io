@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compile-time values — Threadon</title>
+<meta name="description" content="Threadon comptime declarations: one-line constants, block form, allowed calls, scope rules, limits and error messages.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <p class="crumb"><a href="index.html" style="color:#8fd8bd">Threadon</a> / Comptime</p>
+    <h1>Compile-time values</h1>
+    <p class="tag">compute constants while the compiler runs, then read them as ordinary globals</p>
+  </div>
+</header>
+
+<div id="site-nav" data-current="comptime.html"></div>
+<script src="nav.js"></script>
+
+<main class="wrap">
+
+<section id="idea">
+  <h2>What <code>comptime</code> is</h2>
+
+<p>A <code>comptime</code> declaration computes a value while the compiler is
+running and stores it as a module variable. The generated program does not
+evaluate the expression again: it reads the finished value. Use it for tables,
+thresholds, sizes and other constants whose definition is easier to express as
+a small calculation than as a literal.</p>
+<p>Only module-level declarations are allowed. Putting <code>comptime</code>
+inside a function is a compile error:
+<code>comptime statements are only allowed at module level, not inside functions</code>.</p>
+<p>Ordinary module variables are limited to literal initializers.
+<code>comptime</code> is the language's way to compute a module-level value
+without a runtime assignment statement.</p>
+
+</section>
+<section id="one-line">
+  <h2>One-line constants</h2>
+
+<p>The form is <code>comptime NAME: TYPE = EXPRESSION</code>. The colon after the
+name is required. If you leave the type out but keep the colon,
+<code>Int32</code> is assumed.</p>
+<pre><code><span class="tok-kw">comptime</span> <span class="tok-fn">N</span>: <span class="tok-type">Int32</span> = <span class="tok-num">2</span> + <span class="tok-num">3</span> * <span class="tok-num">4</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">print</span>(<span class="tok-fn">N</span>)
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>
+</code></pre><div class="out">14</div>
+<p>The same declaration with an implicit type:</p>
+<pre><code><span class="tok-kw">comptime</span> <span class="tok-fn">N</span>: = <span class="tok-num">2</span> + <span class="tok-num">3</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">print</span>(<span class="tok-fn">N</span>)
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>
+</code></pre><div class="out">5</div>
+<p>Integer, unsigned integer, float and bool types work. Strings, lists, dicts
+and user-defined values cannot be stored as module globals, so they cannot be
+<code>comptime</code> constants either (<code>String globals not yet supported</code>).
+Use a literal inside a function for those.</p>
+
+</section>
+<section id="block">
+  <h2>Block form</h2>
+
+<p>When a one-line expression is not enough, write a block after the colon. A
+block may declare local variables, assign to them, use <code>if</code>/<code>elif</code>/<code>else</code>
+and <code>while</code>, and must end with <code>return EXPRESSION</code>. The
+block form requires an explicit type.</p>
+<pre><code><span class="tok-kw">comptime</span> <span class="tok-fn">N</span>: <span class="tok-type">Int32</span> = <span class="tok-num">2</span> + <span class="tok-num">3</span> * <span class="tok-num">4</span>
+
+<span class="tok-kw">comptime</span> <span class="tok-fn">M</span>: <span class="tok-type">Int32</span>:
+    <span class="tok-fn">total</span>: <span class="tok-type">Int32</span> = <span class="tok-num">0</span>
+    <span class="tok-fn">i</span>: <span class="tok-type">Int32</span> = <span class="tok-num">0</span>
+    <span class="tok-kw">while</span> <span class="tok-fn">i</span> &lt; <span class="tok-num">3</span>:
+        <span class="tok-fn">total</span> = <span class="tok-fn">total</span> + <span class="tok-fn">i</span>
+        <span class="tok-fn">i</span> = <span class="tok-fn">i</span> + <span class="tok-num">1</span>
+    <span class="tok-kw">return</span> <span class="tok-fn">total</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">print</span>(<span class="tok-fn">N</span>)
+    <span class="tok-fn">print</span>(<span class="tok-fn">M</span>)
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>
+</code></pre><div class="out">14
+3</div>
+<p><code>M</code> is <code>0 + 1 + 2 = 3</code>. Every statement in the block is
+evaluated by the compiler; none of it appears in the generated program.</p>
+<p>A conditional works the same way:</p>
+<pre><code><span class="tok-kw">comptime</span> <span class="tok-fn">LIMIT</span>: <span class="tok-type">Int32</span>:
+    <span class="tok-fn">n</span>: <span class="tok-type">Int32</span> = <span class="tok-num">4</span>
+    <span class="tok-kw">if</span> <span class="tok-fn">n</span> &gt; <span class="tok-num">2</span>:
+        <span class="tok-kw">return</span> <span class="tok-num">10</span>
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-fn">print</span>(<span class="tok-fn">LIMIT</span>)
+    <span class="tok-kw">return</span> <span class="tok-num">0</span>
+</code></pre><div class="out">10</div>
+<p>The value is cast to the declared type at the end. A result that does not fit
+is an error while compiling, reported as
+<code>Error evaluating comptime 'NAME': ...</code>.</p>
+
+</section>
+<section id="allowed">
+  <h2>What you can call at compile time</h2>
+
+<p>The compile-time evaluator is deliberately small. These calls are available,
+with or without a <code>std.</code> prefix:</p>
+<table>
+<tr><th>Call</th><th>Meaning</th></tr>
+<tr><td><code>len(x)</code></td><td>Length of a list or dict.</td></tr>
+<tr><td><code>print(...)</code></td><td>Write to the compiler's stdout while building.</td></tr>
+<tr><td><code>range(...)</code></td><td>Build a std <code>Iterable</code>.</td></tr>
+<tr><td><code>abs(x)</code>, <code>max(a, b)</code>, <code>min(a, b)</code></td><td>The matching std lib functions.</td></tr>
+<tr><td><code>clamp(x, lo, hi)</code></td><td>Clamp an <code>Int32</code> to a range.</td></tr>
+<tr><td><code>is_even(n)</code>, <code>is_odd(n)</code></td><td>Parity checks from std.</td></tr>
+</table>
+<p>Anything else is rejected. In particular, you cannot call your own functions
+from a <code>comptime</code> expression:</p>
+<pre><code>def f() -> Int32
+    return 4
+comptime X: Int32 = f()   # Function 'f' not available at compile time</code></pre>
+<p>There is no runtime input, no native call and no global state to read. Loops
+are capped at 1,000,000 iterations so a compile cannot hang forever.</p>
+<p><strong>Do not use <code>print()</code> as program output.</strong> It runs in
+the compiler process, not in the executable. The declaration is evaluated in
+more than one compiler phase, so a compile-time <code>print()</code> can appear
+twice. Printing from your program belongs in <code>main</code> or a thread.</p>
+
+</section>
+<section id="scope">
+  <h2>Scope and mutation</h2>
+
+<ul>
+  <li>A <code>comptime</code> name is a module variable after it is computed. Functions can read it like any other global.</li>
+  <li>Each declaration is evaluated in source order, after the declarations above it and before those below it.</li>
+  <li>Locals inside a <code>comptime</code> block live only inside that block.</li>
+  <li>A <code>puredef</code> may read a <code>comptime</code> value but may not write any module variable, including it.</li>
+  <li>You cannot declare the same name twice, just like any other module variable.</li>
+</ul>
+<p>See the <a href="reference.html#structure">program structure</a> section of
+the language reference for the full list of what may appear at module level.</p>
+
+</section>
+<section id="errors">
+  <h2>Common errors</h2>
+
+<table>
+<tr><th>Message</th><th>Cause</th></tr>
+<tr><td><code>comptime statements are only allowed at module level, not inside functions</code></td><td>The declaration was written in a function or method.</td></tr>
+<tr><td><code>Expected ':' after variable name in comptime</code></td><td>The colon after the name is missing.</td></tr>
+<tr><td><code>comptime block requires explicit type annotation</code></td><td>A block was written without a type.</td></tr>
+<tr><td><code>Error evaluating comptime 'X': Function 'f' not available at compile time</code></td><td>The expression called a user function.</td></tr>
+<tr><td><code>String globals not yet supported</code></td><td>A string was used as the comptime type.</td></tr>
+</table>
+<p>All of these are compile-time diagnostics with a file and line. The
+<a href="diagnostics.html">Diagnostics</a> page explains their format.</p>
+
+</section>
+<section id="next">
+  <h2>Where to go next</h2>
+
+<p>Combine <code>comptime</code> with the <a href="stdlib.html">std lib</a>
+functions listed above, or read the <a href="reference.html">language
+reference</a> for the rest of the declaration forms. The
+<a href="functions.html">Functions</a> page covers ordinary and
+<code>puredef</code> functions; the <a href="variadics.html">Variadics</a> page
+covers parameter tails.</p>
+
+</section>
+
+<p class="pagenav">
+  <a href="variadics.html">&larr; Back: Variadics</a>
+  <a href="structs.html">Structs &rarr;</a>
+</p>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <p>Threadon 3.0 &middot; If something here disagrees with the compiler, the compiler wins.</p>
+  </div>
+</footer>
+
+</body>
+</html>
