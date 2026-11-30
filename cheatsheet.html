@@ -67,12 +67,15 @@
 </section>
 <section id="functions">
   <h2>Functions, purity and classes</h2>
-<p>Use <code>puredef</code> when a function must not print, read input, write globals, call a native module or start a thread. Purity is checked at compile time.</p>
+<p>Use <code>puredef</code> when a function must not print, read input, write globals, call a native module or start a thread. Purity is checked at compile time. Use <code>kerneldef</code> for the restricted kernel subset: no global access, calls only to other kernel functions, and only integer, float and List types. Kernels have their own IR and run on the CPU; the GPU backend will consume the same IR.</p>
 <pre><code><span class="tok-kw">def</span> <span class="tok-fn">add</span>(<span class="tok-fn">a</span>: <span class="tok-type">Int32</span>, <span class="tok-fn">b</span>: <span class="tok-type">Int32</span>) -&gt; <span class="tok-type">Int32</span>
     <span class="tok-kw">return</span> <span class="tok-fn">a</span> + <span class="tok-fn">b</span>
 
 <span class="tok-kw">puredef</span> <span class="tok-fn">square</span>(<span class="tok-fn">x</span>: <span class="tok-type">Int32</span>) -&gt; <span class="tok-type">Int32</span>
     <span class="tok-kw">return</span> <span class="tok-fn">x</span> * <span class="tok-fn">x</span>
+
+<span class="tok-kw">kerneldef</span> <span class="tok-fn">scale</span>(<span class="tok-fn">x</span>: <span class="tok-type">Float32</span>, <span class="tok-fn">factor</span>: <span class="tok-type">Float32</span>) -&gt; <span class="tok-type">Float32</span>
+    <span class="tok-kw">return</span> <span class="tok-fn">x</span> * <span class="tok-fn">factor</span>
 
 <span class="tok-kw">class</span> <span class="tok-fn">Counter</span>:
     <span class="tok-fn">n</span>: <span class="tok-type">Int32</span>

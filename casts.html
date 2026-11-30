@@ -84,7 +84,7 @@ False</div>
   <h2>Strings to numbers</h2>
   <p>A string that holds a number converts to that number. Leading minus signs work. The string is read with <code>strtol</code> for integers and <code>strtod</code> for floats.</p>
 <pre><code>print(<span class="tok-type">Int32</span>(<span class="tok-str">"123"</span>))    <span class="tok-cm"># 123</span>
-print(<span class="tok-type">Float32</span>(<span class="tok-str">"3.5"</span>))  <span class="tok-cm"># 3.5</span></code></pre>
+print(<span class="tok-type">Float32</span>(<span class="tok-str">"3.5"</span>))  <span class="tok-cm"># 3.500000</span></code></pre>
   <p>What happens when the string is not a number at all, like <code>"abc"</code>? That depends on <a href="debug.html">debug mode</a>:</p>
   <ul>
     <li>Without <code>--debug</code>: you get <code>0</code> and no warning.</li>

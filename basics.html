@@ -46,7 +46,7 @@
   <p>A <code>.th</code> file is a list of top-level things. In any order:</p>
   <ul>
     <li>typed module variables with literal initializers</li>
-    <li><code>def</code> and <code>puredef</code> functions</li>
+    <li><code>def</code>, <code>puredef</code> and <code>kerneldef</code> functions</li>
     <li><code>struct</code> and <code>class</code> declarations</li>
     <li><code>thread</code> declarations and <code>comptime</code> constants</li>
     <li><code>import</code>, <code>from</code>, <code>lazyimport</code> and <code>lazyfrom</code> statements</li>
@@ -143,7 +143,7 @@ done: <span class="tok-type">Bool</span> = <span class="tok-type">False</span></
   <h2>Names</h2>
   <p>Names of variables, functions, and structs can contain letters, digits, and underscores. They can't start with a digit.</p>
   <p>These are reserved words. You can't use them as names:</p>
-<pre><code>def puredef if elif else while for in return break continue and or not None class struct True False thread on comptime import from lazyimport lazyfrom as</code></pre>
+<pre><code>def puredef kerneldef if elif else while for in return break continue and or not None class struct True False thread on comptime import from lazyimport lazyfrom as</code></pre>
   <p><code>for</code> and <code>while</code> are the <a href="flow.html#for">loops</a>, <code>class</code> groups data with methods (<a href="classes.html">Classes</a>), and the <code>lazy</code> forms are explained on the <a href="modules.html">Imports</a> page.</p>
 </section>
 

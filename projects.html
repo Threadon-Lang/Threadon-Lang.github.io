@@ -60,7 +60,7 @@
 <tr><td><code>python3 -m threadon clean</code></td><td>Remove the project compile cache under <code>.threadon/cache</code>.</td></tr>
 <tr><td><code>python3 -m threadon cache path</code></td><td>Print the user module cache directory.</td></tr>
 <tr><td><code>python3 -m threadon cache list</code></td><td>List cached module snapshots.</td></tr>
-<tr><td><code>python3 -m threadon cache clear [--modules]</code></td><td>Clear the project cache; with <code>--modules</code>, also clear the user cache.</td></tr>
+<tr><td><code>python3 -m threadon clean [--modules]</code></td><td>Clear the project compile cache; with <code>--modules</code>, also clear the user module cache.</td></tr>
 </table>
 </section>
 <section id="deps">
@@ -73,7 +73,7 @@
 <section id="cache">
   <h2>Lockfile and caches</h2>
 <p><code>threadon.lock</code> is plain JSON. It records a hash of the config plus a name, path, version and content hash for each dependency. Commit it if you want that resolution in version control. It is not an enforcement file yet: the compiler does not currently read it to reject a changed dependency.</p>
-<p>The compile cache lives in <code>&lt;root&gt;/.threadon/cache</code>. Its metadata records whether native modules were present: when a project switches to or away from a native module, the cached IR is skipped and rebuilt. Cached runs print <code>cached ...</code> so you can tell what happened.</p>
+<p>The compile cache lives in <code>&lt;root&gt;/.threadon/cache</code>. Its metadata records whether native modules were present: when a project switches to or away from a native module, the cached IR is skipped and rebuilt. <code>build</code> prints <code>cached ...</code> when it reuses IR; <code>run</code> executes quietly.</p>
 </section>
 <section id="compat">
   <h2>Compatibility</h2>
@@ -81,7 +81,7 @@
 <li>Python 3.9 or newer. <code>tomllib</code> is optional; the small parser handles the config format itself.</li>
 <li>Project discovery walks up from the current directory to find the nearest <code>threadon.toml</code>.</li>
 <li>If you pass a source file, its directory is used too, so invoking the compiler from outside the project still finds its imports.</li>
-<li>The bundled standard library is always searched last and cannot be shadowed by an accidental local <code>math.th</code>.</li>
+<li>The bundled standard library is searched last, so a local <code>math.th</code> can shadow it.</li>
 <li>Set <code>THREADON_CACHE_DIR</code> to move the user module cache away from <code>~/.cache/threadon/modules</code>.</li>
 </ul>
 </section>

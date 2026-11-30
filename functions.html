@@ -170,6 +170,26 @@ Joep</div>
   <p>A function must be defined before it is called. The compiler reads the file top to bottom. Put helper functions above <code>main</code>. The one exception is the <a href="stdlib.html">standard library</a>, which is loaded before your file starts.</p>
 </section>
 
+<section id="kernel">
+  <h2>Kernel functions</h2>
+  <p>Use <code>kerneldef</code> for small numeric helpers that must stay free of
+  side effects. A kernel cannot read or write module variables, cannot call a
+  plain <code>def</code> function, and can only call other <code>kerneldef</code>
+  functions (plus the <code>len</code> builtin). Its parameters, locals and
+  return value must be integer, float or <code>List</code> types; strings,
+  dicts, classes, unions and references are not allowed.</p>
+<pre><code><span class="tok-kw">kerneldef</span> <span class="tok-fn">triple</span>(x: <span class="tok-type">Int32</span>) -&gt; <span class="tok-type">Int32</span>
+    <span class="tok-kw">return</span> x * <span class="tok-num">3</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">main</span>() -&gt; <span class="tok-type">Int32</span>
+    print(triple(<span class="tok-num">7</span>))
+    <span class="tok-kw">return</span> <span class="tok-num">0</span></code></pre>
+  <div class="out">21</div>
+  <p>Kernels are lowered into a separate kernel IR module. The current CPU
+  backend runs them as ordinary functions, which keeps the restrictions
+  checkable today and leaves a clean boundary for a future GPU backend.</p>
+</section>
+
 <p class="pagenav">
   <a href="flow.html">&larr; Back: Flow</a>
   <a href="structs.html">Next: Structs &rarr;</a>

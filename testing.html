@@ -76,9 +76,11 @@ def teardown() -> Bool
 </ul>
 <p>The generated runner prints one line per test and a summary:</p>
 <pre class="out">[PASS] test_add
-[FAIL] test_list
+[PASS] test_list
 --------------
-2 tests 1 failed</pre>
+2 tests 0 failed</pre>
+<p>Each test line starts with <code>[PASS]</code> or <code>[FAIL]</code>, followed
+by the function name.</p>
 <p>The process exits with the number of failed tests, so a shell script or CI
 job can use the exit code directly. An empty suite prints
 <code>(no test functions found)</code>.</p>
@@ -89,17 +91,17 @@ job can use the exit code directly. An empty suite prints
 
 <table>
 <tr><th>Command</th><th>What it does</th></tr>
-<tr><td><code>python3 -m threadon test</code></td><td>Discover and run every <code>test.th</code> in the project and its include paths.</td></tr>
+<tr><td><code>python3 -m threadon test</code></td><td>Discover and run every <code>test.th</code> in the project root and standard library.</td></tr>
 <tr><td><code>python3 -m threadon test tests/test.th</code></td><td>Run the named file or directory.</td></tr>
 <tr><td><code>python3 -m threadon test -k PATTERN</code></td><td>Run only tests whose name contains <code>PATTERN</code>, for example <code>-k add</code>.</td></tr>
 <tr><td><code>python3 -m threadon file.th --run-tests</code></td><td>Compile <code>file.th</code> and run its generated suite.</td></tr>
 <tr><td><code>python3 -m threadon file.th --run-tests -k list</code></td><td>Apply the name filter to that file's suite.</td></tr>
 </table>
 <p>Discovery looks at explicit files and directories first, then the project
-root, every <code>-I DIR</code> path, and the standard library directory. With
-no matches, the compiler prints <code>no test.th files found</code>. With a
-filter that matches no test name, it prints
-<code>(no tests match 'PATTERN')</code>.</p>
+root and the standard library directory. Include paths are searched for imports,
+but they are not scanned for suites unless you name them. With no matches, the
+compiler prints <code>no test.th files found</code>. With a filter that matches
+no test name, it prints <code>(no tests match 'PATTERN')</code>.</p>
 <p>All compile flags can be combined with test commands: <code>-I</code>,
 <code>-O N</code>, <code>--debug</code> and <code>--flag-inf</code> are passed
 through to each suite. The compile cache key includes the test filter, so a

@@ -100,6 +100,8 @@ def function(...) -&gt; TYPE
     ...
 puredef function(...) -&gt; TYPE
     ...
+kerneldef function(...) -&gt; TYPE
+    ...
 struct Name:
     field: TYPE
 class Name:
@@ -129,6 +131,8 @@ parameters and its return value is the process exit code.</p>
 <pre><code>def name(param: TYPE = CONSTANT, ...) -&gt; RETURN_TYPE
     ...
 puredef name(param: TYPE) -&gt; RETURN_TYPE
+    ...
+kerneldef name(param: TYPE) -&gt; RETURN_TYPE
     ...</code></pre>
 <p>Every parameter has a type. Defaults must be constant expressions, a
 parameter without a default cannot follow one with a default, and a trailing
@@ -139,6 +143,12 @@ are called; there are no function values, lambdas, closures or name overloading.
 to impure functions. Local variables, including local containers and
 <code>self</code>, may still change. Pure builtins are <code>len</code>,
 <code>chr</code> and <code>dict_key</code>. A class's <code>__eq__</code> must be pure.</p>
+<p><code>kerneldef</code> is a separate function kind for numeric kernels. It
+may only use integer, float and <code>List</code> types, cannot read or write
+module variables, and can only call other <code>kerneldef</code> functions or
+the <code>len</code> builtin. It is not allowed on methods or inside another
+function. Kernel functions are lowered into their own IR module and currently
+execute on the CPU so a future GPU backend can consume that module directly.</p>
 <p>Calls take positional arguments, named arguments such as <code>f(b=2)</code>,
 and the spread forms <code>*xs</code> and <code>**opts</code>. A fixed
 parameter, a <code>*args: List[T]</code> parameter and a

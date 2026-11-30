@@ -30,11 +30,12 @@ printed before IR is generated and starts with <code>Error:</code>. A failure in
 the running program is emitted by generated code with a banner:</p>
 <pre class="out">[RUNTIME ERROR]
 │ Error: List index out of bounds
-├─> Location: main.th:4:9
+├─> Location: List index on List[Int32]
 └─> Process terminated with exit code 1</pre>
 <p>The payload usually starts with <code>Error:</code> too, and the process
-exits with status 1. The location line names the source position when the
-compiler can recover it. These messages are not compiler diagnostics; see
+exits with status 1. The location line describes the failing operation rather
+than a <code>file:line</code> source position. These messages are not compiler
+diagnostics; see
 <a href="diagnostics.html">Diagnostics</a> for the compile-time format.</p>
 
 </section>
